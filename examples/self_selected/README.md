@@ -91,24 +91,24 @@ This evaluation suite tests 4 Qwen3-4B model variants across 10 major academic b
 cd examples/self_selected
 
 # 2. Setup environment (first time only)
-bash scripts/setup_env.sh
+bash tools/setup_env.sh
 source .venv/bin/activate
 
 # 3. Start SGLang services
-bash scripts/start_sglang_services.sh
+bash tools/start_sglang_services.sh
 
 # 4. Run evaluation
 # Full evaluation suites
-bash scripts/run_eval.sh --context 32k --eval-type direct  # All direct benchmarks
-bash scripts/run_eval.sh --context 128k --eval-type long   # Long context
-bash scripts/run_eval.sh --eval-type math                  # Math verification
+bash tools/run_eval.sh --context 32k --eval-type direct  # All direct benchmarks
+bash tools/run_eval.sh --context 128k --eval-type long   # Long context
+bash tools/run_eval.sh --eval-type math                  # Math verification
 
 # OR evaluate single dataset (faster)
-bash scripts/run_eval.sh --dataset gpqa                    # Single benchmark
-bash scripts/run_eval.sh --datasets "gpqa,mmlu_pro"        # Multiple benchmarks
+bash tools/run_eval.sh --dataset gpqa                    # Single benchmark
+bash tools/run_eval.sh --datasets "gpqa,mmlu_pro"        # Multiple benchmarks
 
 # 5. Stop services when done
-bash scripts/stop_sglang_services.sh
+bash tools/stop_sglang_services.sh
 ```
 
 ### Method 2: Manual Setup
@@ -140,11 +140,28 @@ python run.py examples/self_selected/eval_qwen3_4b_direct_128k.py
 python run.py examples/self_selected/eval_qwen3_4b_math.py
 ```
 
-## 📚 Additional Documentation
+## 📦 Data Preparation
 
-- **[Single Dataset Guide](SINGLE_DATASET_GUIDE.md)** - Quick reference for individual benchmark evaluation ✨NEW
-- **[Project Structure](PROJECT_STRUCTURE.md)** - Complete file organization and architecture
-- **[Implementation Summary](IMPLEMENTATION_SUMMARY.md)** - Technical implementation details
+Most datasets are automatically downloaded from Hugging Face. However, **HMMT 2025** requires manual data preparation:
+
+### HMMT 2025 Dataset
+
+1. Create the data directory:
+   ```bash
+   mkdir -p data/hmmt2025
+   ```
+
+2. Prepare the data file `data/hmmt2025/hmmt2025.jsonl` with the following format:
+   ```json
+   {"question": "Problem statement here...", "answer": "42"}
+   {"question": "Another problem...", "answer": "\\frac{1}{2}"}
+   ```
+
+3. Each line should contain:
+   - `question`: The math problem statement
+   - `answer`: The expected answer (LaTeX format supported)
+
+**Note**: Answers should be in a format that can be verified by MATHVerifyEvaluator (numerical values or LaTeX expressions).
 
 ## 📖 Detailed Usage
 
@@ -157,7 +174,7 @@ The `setup_env.sh` script:
 - Installs math verification libraries
 
 ```bash
-bash scripts/setup_env.sh
+bash tools/setup_env.sh
 source .venv/bin/activate
 ```
 
@@ -166,7 +183,7 @@ source .venv/bin/activate
 #### Starting Services
 
 ```bash
-bash scripts/start_sglang_services.sh
+bash tools/start_sglang_services.sh
 ```
 
 This creates two tmux sessions:
@@ -189,7 +206,7 @@ tmux attach -t sglang_qwen3_4b_32k
 tmux kill-session -t sglang_qwen3_4b_32k
 
 # Stop all services
-bash scripts/stop_sglang_services.sh
+bash tools/stop_sglang_services.sh
 ```
 
 ### Running Evaluations
@@ -201,7 +218,7 @@ bash scripts/stop_sglang_services.sh
 Evaluates all models on 6 benchmarks with native 32k context:
 
 ```bash
-bash scripts/run_eval.sh --context 32k --eval-type direct
+bash tools/run_eval.sh --context 32k --eval-type direct
 ```
 
 **Benchmarks**: GPQA, MMLU Pro, IFEval, LiveCodeBench v6, SciCode, RULER 32k
@@ -213,7 +230,7 @@ bash scripts/run_eval.sh --context 32k --eval-type direct
 Evaluates long-range understanding with YaRN-extended 128k context:
 
 ```bash
-bash scripts/run_eval.sh --context 128k --eval-type long
+bash tools/run_eval.sh --context 128k --eval-type long
 ```
 
 **Benchmarks**: RULER 128k
@@ -225,7 +242,7 @@ bash scripts/run_eval.sh --context 128k --eval-type long
 Evaluates mathematical reasoning using symbolic verification:
 
 ```bash
-bash scripts/run_eval.sh --eval-type math
+bash tools/run_eval.sh --eval-type math
 ```
 
 **Benchmarks**: AIME 2024, AIME 2025, HMMT 2025
@@ -238,19 +255,19 @@ Evaluate individual benchmarks instead of full test suites:
 
 ```bash
 # List available datasets
-bash scripts/run_eval.sh --list-datasets
+bash tools/run_eval.sh --list-datasets
 
 # Evaluate single dataset
-bash scripts/run_eval.sh --dataset gpqa
-bash scripts/run_eval.sh --dataset mmlu_pro
-bash scripts/run_eval.sh --dataset aime2024
+bash tools/run_eval.sh --dataset gpqa
+bash tools/run_eval.sh --dataset mmlu_pro
+bash tools/run_eval.sh --dataset aime2024
 
 # For RULER 128k, specify context
-bash scripts/run_eval.sh --dataset ruler_128k --context 128k
+bash tools/run_eval.sh --dataset ruler_128k --context 128k
 
 # Evaluate multiple datasets (comma-separated)
-bash scripts/run_eval.sh --datasets "gpqa,mmlu_pro"
-bash scripts/run_eval.sh --datasets "aime2024,aime2025,hmmt2025"
+bash tools/run_eval.sh --datasets "gpqa,mmlu_pro"
+bash tools/run_eval.sh --datasets "aime2024,aime2025,hmmt2025"
 ```
 
 **Available Datasets**:
@@ -323,7 +340,7 @@ lsof -ti:8000
 kill -9 $(lsof -ti:8000)
 
 # Or use the stop script
-bash scripts/stop_sglang_services.sh
+bash tools/stop_sglang_services.sh
 ```
 
 #### 2. SGLang Service Not Starting

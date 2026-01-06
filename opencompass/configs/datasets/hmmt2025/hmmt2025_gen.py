@@ -31,7 +31,9 @@ hmmt2025_datasets = [
     dict(
         type=CustomDataset,
         abbr='hmmt2025',
-        path='./data/hmmt2025.jsonl',
+        # Data file should be placed at: data/hmmt2025/hmmt2025.jsonl
+        # Format: JSONL with 'question' and 'answer' fields
+        path='data/hmmt2025/hmmt2025.jsonl',
         reader_cfg=hmmt2025_reader_cfg,
         infer_cfg=hmmt2025_infer_cfg,
         eval_cfg=hmmt2025_eval_cfg,

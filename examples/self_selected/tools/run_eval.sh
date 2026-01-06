@@ -183,7 +183,7 @@ echo -e "${GREEN}Checking SGLang service on port $PORT...${NC}"
 if ! curl -s http://localhost:$PORT/health > /dev/null 2>&1; then
     echo -e "${YELLOW}Warning: SGLang service not responding on port $PORT${NC}"
     echo -e "${YELLOW}Make sure to start the service first:${NC}"
-    echo "  bash scripts/start_sglang_services.sh"
+    echo "  bash tools/start_sglang_services.sh"
     echo ""
     read -p "Continue anyway? (y/N) " -n 1 -r
     echo

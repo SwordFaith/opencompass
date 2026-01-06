@@ -10,9 +10,9 @@ Usage:
     python run.py examples/self_selected/eval_qwen3_4b_single_dataset.py
     
     # Or use the run_eval.sh script
-    bash scripts/run_eval.sh --dataset gpqa
-    bash scripts/run_eval.sh --dataset aime2024
-    bash scripts/run_eval.sh --dataset ruler_128k --context 128k
+    bash tools/run_eval.sh --dataset gpqa
+    bash tools/run_eval.sh --dataset aime2024
+    bash tools/run_eval.sh --dataset ruler_128k --context 128k
 
 Supported Datasets:
     Direct Evaluation:
@@ -30,6 +30,7 @@ Supported Datasets:
         - hmmt2025: HMMT 2025
 """
 
+import importlib
 import os
 import sys
 from mmengine.config import read_base
@@ -39,53 +40,71 @@ from opencompass.runners import LocalRunner
 from opencompass.tasks import OpenICLEvalTask, OpenICLInferTask
 from opencompass.evaluator import MATHVerifyEvaluator
 
+
+def load_dataset_config(module_path: str, variable_name: str) -> list:
+    """
+    Dynamically load a dataset configuration using importlib.
+    
+    Args:
+        module_path: Full module path (e.g., 'opencompass.configs.datasets.gpqa.gpqa_openai_simple_evals_gen_5aeece')
+        variable_name: Name of the variable to import (e.g., 'gpqa_datasets')
+    
+    Returns:
+        The dataset configuration list
+    """
+    module = importlib.import_module(module_path)
+    return getattr(module, variable_name)
+
+
 # Dataset mapping configuration
+# Uses module_path and variable_name instead of exec() strings
 DATASET_CONFIG = {
     # Direct evaluation datasets
     'gpqa': {
-        'import': 'from opencompass.configs.datasets.gpqa.gpqa_openai_simple_evals_gen_5aeece import gpqa_datasets',
+        'module': 'opencompass.configs.datasets.gpqa.gpqa_openai_simple_evals_gen_5aeece',
         'variable': 'gpqa_datasets',
         'type': 'direct',
         'context': '32k',
         'description': 'GPQA Diamond - General Reasoning',
     },
     'mmlu_pro': {
-        'import': 'from opencompass.configs.datasets.mmlu_pro.mmlu_pro_0shot_cot_gen_08c1de import mmlu_pro_datasets',
+        'module': 'opencompass.configs.datasets.mmlu_pro.mmlu_pro_0shot_cot_gen_08c1de',
         'variable': 'mmlu_pro_datasets',
         'type': 'direct',
         'context': '32k',
         'description': 'MMLU Pro - Knowledge',
     },
     'ifeval': {
-        'import': 'from opencompass.configs.datasets.IFEval.IFEval_gen_353ae7 import ifeval_datasets',
+        'module': 'opencompass.configs.datasets.IFEval.IFEval_gen_353ae7',
         'variable': 'ifeval_datasets',
         'type': 'direct',
         'context': '32k',
         'description': 'IFEval - Instruction Following',
     },
     'livecodebench': {
-        'import': 'from opencompass.configs.datasets.livecodebench.livecodebench_v6_academic import LCBCodeGeneration_dataset',
-        'variable': '[LCBCodeGeneration_dataset]',
+        'module': 'opencompass.configs.datasets.livecodebench.livecodebench_v6_academic',
+        'variable': 'LCBCodeGeneration_dataset',
+        'is_single': True,  # Not a list, needs to be wrapped
         'type': 'direct',
         'context': '32k',
         'description': 'LiveCodeBench v6 - Code Generation',
     },
     'scicode': {
-        'import': 'from opencompass.configs.datasets.scicode.scicode_gen_085b98 import SciCode_datasets',
+        'module': 'opencompass.configs.datasets.scicode.scicode_gen_085b98',
         'variable': 'SciCode_datasets',
         'type': 'direct',
         'context': '32k',
         'description': 'SciCode - Scientific Code',
     },
     'ruler_32k': {
-        'import': 'from opencompass.configs.datasets.ruler.ruler_32k_gen import ruler_datasets',
+        'module': 'opencompass.configs.datasets.ruler.ruler_32k_gen',
         'variable': 'ruler_datasets',
         'type': 'direct',
         'context': '32k',
         'description': 'RULER 32k - Long Context Understanding',
     },
     'ruler_128k': {
-        'import': 'from opencompass.configs.datasets.ruler.ruler_128k_gen import ruler_datasets',
+        'module': 'opencompass.configs.datasets.ruler.ruler_128k_gen',
         'variable': 'ruler_datasets',
         'type': 'direct',
         'context': '128k',
@@ -93,21 +112,21 @@ DATASET_CONFIG = {
     },
     # Math verification datasets
     'aime2024': {
-        'import': 'from opencompass.configs.datasets.aime2024.aime2024_0shot_nocot_genericllmeval_academic_gen import aime2024_datasets',
+        'module': 'opencompass.configs.datasets.aime2024.aime2024_0shot_nocot_genericllmeval_academic_gen',
         'variable': 'aime2024_datasets',
         'type': 'math',
         'context': '32k',
         'description': 'AIME 2024 - Math Competition',
     },
     'aime2025': {
-        'import': 'from opencompass.configs.datasets.aime2025.aime2025_llmjudge_academic import aime2025_datasets',
+        'module': 'opencompass.configs.datasets.aime2025.aime2025_llmjudge_academic',
         'variable': 'aime2025_datasets',
         'type': 'math',
         'context': '32k',
         'description': 'AIME 2025 - Math Competition',
     },
     'hmmt2025': {
-        'import': 'from opencompass.configs.datasets.hmmt2025.hmmt2025_gen import hmmt2025_datasets',
+        'module': 'opencompass.configs.datasets.hmmt2025.hmmt2025_gen',
         'variable': 'hmmt2025_datasets',
         'type': 'math',
         'context': '32k',
@@ -124,7 +143,7 @@ if not EVAL_DATASET:
     print("  export EVAL_DATASET=gpqa")
     print("  python run.py examples/self_selected/eval_qwen3_4b_single_dataset.py")
     print("\nOr use the wrapper script:")
-    print("  bash scripts/run_eval.sh --dataset gpqa")
+    print("  bash tools/run_eval.sh --dataset gpqa")
     print("\nAvailable datasets:")
     print("\n  Direct Evaluation:")
     for name, config in DATASET_CONFIG.items():
@@ -155,9 +174,6 @@ if dataset_config['context'] == '128k':
 #                          PART 0  Essential Configs                  #
 #######################################################################
 with read_base():
-    # Import the specific dataset
-    exec(dataset_config['import'])
-    
     # Model configurations
     from opencompass.configs.models.qwen.qwen3_4b import \
         models as qwen3_4b_models
@@ -171,8 +187,14 @@ with read_base():
 #######################################################################
 #                          PART 1  Datasets List                      #
 #######################################################################
-# Get the dataset variable dynamically
-datasets = eval(dataset_config['variable'])
+# Load the dataset dynamically using importlib
+_loaded_data = load_dataset_config(dataset_config['module'], dataset_config['variable'])
+
+# Handle single dataset vs list
+if dataset_config.get('is_single', False):
+    datasets = [_loaded_data]
+else:
+    datasets = _loaded_data
 
 # For math datasets, replace evaluator with MATHVerifyEvaluator
 if dataset_config['type'] == 'math':
